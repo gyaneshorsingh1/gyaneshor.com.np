@@ -48,19 +48,23 @@ export const metadata: Metadata = {
       "application/rss+xml": `${SITE.url}/feed.xml`,
     },
   },
+  icons: {
+    icon: SITE.avatar,
+    apple: SITE.avatar,
+  },
   openGraph: {
     type: "website",
     url: SITE.url,
     title: SITE.title,
     description: SITE.description,
     siteName: SITE.name,
-    images: [{ url: SITE.avatar, width: 800, height: 800, alt: SITE.name }],
+    images: [{ url: SITE.ogImage, width: 1200, height: 630, alt: SITE.name }],
   },
   twitter: {
     card: "summary_large_image",
     title: SITE.title,
     description: SITE.description,
-    images: [SITE.avatar],
+    images: [SITE.ogImage],
   },
 };
 

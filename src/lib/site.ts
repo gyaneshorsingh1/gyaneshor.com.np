@@ -12,6 +12,7 @@ export const SITE = {
   email: "gyaneshorsingh9@gmail.com",
   phone: "+977 9811010510",
   avatar: "/images/avatar.png",
+  ogImage: "/images/og-image.jpg",
   contactEndpoint:
     "https://script.google.com/macros/s/AKfycbzL2IriTIpqRFGSeMOmHCX5jHOSnk6-wcWdIMc-DXyZbukN8JLeUfG_vEzeru2_t6Oj5Q/exec",
   socials: [
