@@ -12,6 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE.url}/blog/`, lastModified: new Date() },
     { url: `${SITE.url}/projects/`, lastModified: new Date() },
     { url: `${SITE.url}/about/`, lastModified: new Date() },
+    { url: `${SITE.url}/privacy/`, lastModified: new Date() },
   ];
 
   const postRoutes: MetadataRoute.Sitemap = posts.map((post) => ({

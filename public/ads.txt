@@ -1,0 +1,3 @@
+# Google AdSense ads.txt placeholder for www.gyaneshor.com.np
+# After AdSense approval, replace this comment with your exact publisher line, e.g.:
+# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0

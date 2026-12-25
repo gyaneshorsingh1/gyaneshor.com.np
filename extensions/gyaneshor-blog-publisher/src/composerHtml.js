@@ -6,10 +6,12 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
-function getComposerHtml({ initialPost, session, apiBaseUrl }) {
+function getComposerHtml({ initialPost, session, apiBaseUrl, focusBulkPaste = false, initialClipboard = "" }) {
   const initialJson = JSON.stringify(initialPost || null).replace(/</g, "\\u003c");
   const sessionJson = JSON.stringify(session || null).replace(/</g, "\\u003c");
   const apiJson = JSON.stringify(String(apiBaseUrl || "")).replace(/</g, "\\u003c");
+  const clipboardJson = JSON.stringify(String(initialClipboard || "")).replace(/</g, "\\u003c");
+  const focusBulkJson = JSON.stringify(Boolean(focusBulkPaste));
   const isEdit = Boolean(initialPost);
 
   return `<!DOCTYPE html>
@@ -293,20 +295,20 @@ function getComposerHtml({ initialPost, session, apiBaseUrl }) {
       </div>
     </header>
 
-    <!-- Quick Paste & Auto-Fill Everything -->
-    <div style="margin-bottom:18px; padding:14px 16px; border-radius:12px; border:1px dashed var(--accent); background:var(--panel);">
+    <!-- Paste All / Bulk Paste & Auto-Fill Everything -->
+    <div id="bulkPasteCard" style="margin-bottom:18px; padding:14px 16px; border-radius:12px; border:2px dashed var(--accent); background:var(--panel);">
       <div class="row" style="justify-content:space-between; margin-bottom:8px;">
         <div>
-          <label for="quickPaste" style="margin:0; color:var(--fg); font-size:12px;">Quick Paste &amp; Auto-Fill All Fields</label>
-          <div style="font-size:11px; color:var(--muted);">Paste a full Markdown post (with frontmatter), JSON, labeled text (<code>Title: ...</code>), or raw English/Nepali text — all fields fill automatically.</div>
+          <label for="quickPaste" style="margin:0; color:var(--fg); font-size:13px;">📋 Direct / Bulk Paste — Auto-Fill All Fields</label>
+          <div style="font-size:11px; color:var(--muted);">Paste everything in one box (Markdown frontmatter, JSON, labeled text, or raw English/Nepali article). It fills every field below — review and click <strong>Publish Post</strong>.</div>
         </div>
         <div class="row" style="gap:6px;">
           <button type="button" class="btn btn-sm" id="copyTemplateBtn">Copy Template</button>
           <button type="button" class="btn btn-sm" id="clearPasteBtn">Clear</button>
-          <button type="button" class="btn btn-primary btn-sm" id="autoFillBtn">Auto-Fill Fields</button>
+          <button type="button" class="btn btn-primary btn-sm" id="autoFillBtn">Catch &amp; Fill All</button>
         </div>
       </div>
-      <textarea id="quickPaste" rows="4" placeholder="Paste everything here (YAML frontmatter + Markdown, JSON, or plain text)..." style="font-family:var(--vscode-editor-font-family, monospace); font-size:12px; min-height:84px; resize:vertical;"></textarea>
+      <textarea id="quickPaste" rows="4" placeholder="Paste ALL post data here — title, slug, category, format, language, date, excerpt, tags, coverImage, videoUrl, featured, draft, and content..." style="font-family:var(--vscode-editor-font-family, monospace); font-size:12px; min-height:96px; resize:vertical;"></textarea>
       <div id="autoFillStatus" class="status" style="margin-top:8px;"></div>
     </div>
 
@@ -401,8 +403,8 @@ function getComposerHtml({ initialPost, session, apiBaseUrl }) {
         <button type="button" class="btn" id="copyPromptBtn">Copy Prompt for AI Agent</button>
       </div>
       <div class="row">
-        <button type="button" class="btn btn-primary" id="saveBtn">${isEdit ? "Save Changes" : "Save Post"}</button>
-        <button type="button" class="btn btn-publish" id="savePushBtn">Save &amp; Push to GitHub</button>
+        <button type="button" class="btn btn-primary" id="saveBtn">${isEdit ? "Update &amp; Publish" : "Publish Post"}</button>
+        <button type="button" class="btn btn-publish" id="savePushBtn">Publish &amp; Push to GitHub</button>
       </div>
     </div>
 
@@ -831,11 +833,24 @@ function getComposerHtml({ initialPost, session, apiBaseUrl }) {
     };
   }
 
+  function syncPublishButtonLabels() {
+    const isDraft = $("draft").checked;
+    if (isDraft) {
+      $("saveBtn").textContent = initial ? "Save Draft Changes" : "Save as Draft";
+      $("savePushBtn").textContent = "Save Draft & Push";
+    } else {
+      $("saveBtn").textContent = initial ? "Update & Publish" : "Publish Post";
+      $("savePushBtn").textContent = "Publish & Push to GitHub";
+    }
+  }
+  $("draft").addEventListener("change", syncPublishButtonLabels);
+  syncPublishButtonLabels();
+
   function applyAutoFill() {
     const raw = $("quickPaste").value;
     const parsed = parseQuickPaste(raw);
     if (!parsed) {
-      showStatus("autoFillStatus", false, "Paste a post first before clicking Auto-Fill.");
+      showStatus("autoFillStatus", false, "Paste all post data first, then click Catch & Fill All.");
       return;
     }
 
@@ -853,8 +868,13 @@ function getComposerHtml({ initialPost, session, apiBaseUrl }) {
     $("featured").checked = Boolean(parsed.featured); filled.push("featured");
     $("draft").checked = Boolean(parsed.draft); filled.push("draft");
     if (parsed.content) { $("content").value = parsed.content; filled.push("content"); }
+    syncPublishButtonLabels();
 
-    showStatus("autoFillStatus", true, "Auto-filled " + filled.length + " fields: " + filled.join(", ") + ".");
+    showStatus(
+      "autoFillStatus",
+      true,
+      "Caught & filled " + filled.length + " fields (" + filled.join(", ") + "). Review below and click " + $("saveBtn").textContent + "."
+    );
   }
 
   $("autoFillBtn").addEventListener("click", applyAutoFill);
@@ -889,9 +909,22 @@ function getComposerHtml({ initialPost, session, apiBaseUrl }) {
       showStatus("autoFillStatus", true, "Template copied to clipboard!");
     } catch {
       $("quickPaste").value = template;
-      showStatus("autoFillStatus", true, "Template inserted above — edit & click Auto-Fill Fields.");
+      showStatus("autoFillStatus", true, "Template inserted above — edit & click Catch & Fill All.");
     }
   });
+
+  // If opened via "Bulk Paste New Post" command, focus box and auto-fill clipboard if it looks like a post
+  const focusBulkPaste = ${focusBulkJson};
+  const initialClipboard = ${clipboardJson};
+  if (focusBulkPaste && currentSession && currentSession.id) {
+    setTimeout(() => {
+      $("quickPaste").focus();
+      if (initialClipboard && initialClipboard.trim().length > 20) {
+        $("quickPaste").value = initialClipboard;
+        applyAutoFill();
+      }
+    }, 60);
+  }
 
   window.addEventListener("message", (event) => {
     const msg = event.data;

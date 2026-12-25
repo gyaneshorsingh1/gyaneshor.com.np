@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, Calendar, Clock, PlayCircle } from "lucide-react";
+import { AdSlot } from "@/components/AdSlot";
 import { CodeCopyEnhancer, ShareBar } from "@/components/ArticleEnhancer";
 import { CategoryBadge, FormatBadge, LanguageBadge } from "@/components/CategoryBadge";
 import { PostCard } from "@/components/PostCard";
@@ -93,9 +94,9 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
       <ReadingProgress />
       <CodeCopyEnhancer containerId="article-content" />
 
-      <article className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+      <article className="mx-auto max-w-[1440px] px-6 py-8 sm:px-10 sm:py-12 lg:px-14 xl:px-16">
         {/* Back link */}
-        <div className="mb-8">
+        <div className="mb-6">
           <Link
             href="/blog/"
             className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--ink-muted)] transition hover:text-[var(--ink)]"
@@ -105,97 +106,147 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           </Link>
         </div>
 
-        {/* Header */}
-        <header className="max-w-3xl">
-          <div className="flex flex-wrap items-center gap-2">
-            <CategoryBadge category={post.category} />
-            <FormatBadge format={post.format} />
-            <LanguageBadge language={post.language} />
-            {post.draft && (
-              <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold uppercase text-amber-600 dark:text-amber-400">
-                Draft Preview
-              </span>
+        {/* Full-Height 3-Column Editorial Grid: Left & Right Ad Rails start beside the Header & Cover Image */}
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_316px] lg:gap-12 xl:grid-cols-[200px_minmax(0,1fr)_316px] xl:gap-12">
+          {/* Left Rail (starts right beside title & cover image, sticky while scrolling) */}
+          <aside className="hidden xl:block">
+            <div className="sticky top-24 space-y-6">
+              <AdSlot
+                variant="vertical"
+                slotId={process.env.NEXT_PUBLIC_ADSENSE_SLOT_LEFT_RAIL}
+              />
+
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+                <p className="font-[family-name:var(--font-mono)] text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+                  Quick Info
+                </p>
+                <dl className="mt-3 space-y-3 text-xs">
+                  <div>
+                    <dt className="text-[var(--ink-muted)]">Published</dt>
+                    <dd className="mt-0.5 font-[family-name:var(--font-mono)] font-medium text-[var(--ink)]">
+                      {formatPostDate(post.date)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--ink-muted)]">Read Time</dt>
+                    <dd className="mt-0.5 font-medium text-[var(--ink)]">{post.readingTimeText}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--ink-muted)]">Author</dt>
+                    <dd className="mt-0.5 font-medium text-[var(--ink)]">{post.author}</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+          </aside>
+
+          {/* Center Column: Header, Cover Image, Video, Top Ad, Body, Bottom Ad, Tags, Share, Prev/Next */}
+          <div className="mx-auto w-full min-w-0 max-w-[780px]">
+            <header>
+              <div className="flex flex-wrap items-center gap-2">
+                <CategoryBadge category={post.category} />
+                <FormatBadge format={post.format} />
+                <LanguageBadge language={post.language} />
+                {post.draft && (
+                  <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold uppercase text-amber-600 dark:text-amber-400">
+                    Draft Preview
+                  </span>
+                )}
+              </div>
+
+              <h1 className="mt-5 font-[family-name:var(--font-display)] text-3xl font-bold leading-[1.15] tracking-[-0.025em] text-[var(--ink)] sm:text-4xl lg:text-5xl">
+                {post.title}
+              </h1>
+
+              <p className="mt-4 text-base leading-relaxed text-[var(--ink-soft)] sm:text-lg">
+                {post.excerpt}
+              </p>
+
+              <div className="mt-6 flex flex-wrap items-center gap-4 border-y border-[var(--border)] py-4 text-xs text-[var(--ink-muted)]">
+                <div className="flex items-center gap-2.5">
+                  <img
+                    src={SITE.avatar}
+                    alt={post.author}
+                    className="h-8 w-8 rounded-full border border-[var(--border-strong)] object-cover object-top"
+                  />
+                  <span className="font-semibold text-[var(--ink)]">{post.author}</span>
+                </div>
+                <span className="hidden sm:inline">·</span>
+                <span className="inline-flex items-center gap-1.5 font-[family-name:var(--font-mono)]">
+                  <Calendar className="h-3.5 w-3.5" />
+                  {formatPostDate(post.date)}
+                </span>
+                <span>·</span>
+                <span className="inline-flex items-center gap-1.5 font-[family-name:var(--font-mono)]">
+                  <Clock className="h-3.5 w-3.5" />
+                  {post.readingTimeText}
+                </span>
+              </div>
+            </header>
+
+            {/* Cover Image */}
+            {post.coverImage && (
+              <div className="mt-8 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface-muted)]">
+                <img
+                  src={post.coverImage}
+                  alt={post.title}
+                  className="max-h-[480px] w-full object-cover"
+                />
+              </div>
             )}
-          </div>
 
-          <h1 className="mt-5 font-[family-name:var(--font-display)] text-3xl font-bold leading-[1.12] tracking-[-0.025em] text-[var(--ink)] sm:text-5xl">
-            {post.title}
-          </h1>
+            {/* Video Embed */}
+            {videoEmbed && videoEmbed.type === "youtube" && (
+              <div className="mt-8 overflow-hidden rounded-3xl border border-[var(--border)] bg-black shadow-sm">
+                <div className="aspect-video w-full">
+                  <iframe
+                    src={videoEmbed.embedUrl}
+                    title={post.title}
+                    className="h-full w-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                </div>
+              </div>
+            )}
 
-          <p className="mt-4 text-lg leading-relaxed text-[var(--ink-soft)]">{post.excerpt}</p>
+            {videoEmbed && videoEmbed.type === "external" && (
+              <div className="mt-8">
+                <a
+                  href={videoEmbed.embedUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 rounded-2xl border border-[var(--vermilion)]/30 bg-[var(--vermilion-soft)] px-5 py-3 text-sm font-semibold text-[var(--vermilion)] transition hover:border-[var(--vermilion)]"
+                >
+                  <PlayCircle className="h-5 w-5" />
+                  Watch accompanying video / reel
+                </a>
+              </div>
+            )}
 
-          <div className="mt-6 flex flex-wrap items-center gap-4 border-y border-[var(--border)] py-4 text-xs text-[var(--ink-muted)]">
-            <div className="flex items-center gap-2.5">
-              <img
-                src={SITE.avatar}
-                alt={post.author}
-                className="h-8 w-8 rounded-full border border-[var(--border-strong)] object-cover object-top"
-              />
-              <span className="font-semibold text-[var(--ink)]">{post.author}</span>
-            </div>
-            <span className="hidden sm:inline">·</span>
-            <span className="inline-flex items-center gap-1.5 font-[family-name:var(--font-mono)]">
-              <Calendar className="h-3.5 w-3.5" />
-              {formatPostDate(post.date)}
-            </span>
-            <span>·</span>
-            <span className="inline-flex items-center gap-1.5 font-[family-name:var(--font-mono)]">
-              <Clock className="h-3.5 w-3.5" />
-              {post.readingTimeText}
-            </span>
-          </div>
-        </header>
-
-        {/* Cover Image */}
-        {post.coverImage && (
-          <div className="mt-8 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface-muted)]">
-            <img
-              src={post.coverImage}
-              alt={post.title}
-              className="max-h-[520px] w-full object-cover"
+            {/* Top Banner Ad Space */}
+            <AdSlot
+              variant="banner"
+              slotId={process.env.NEXT_PUBLIC_ADSENSE_SLOT_TOP}
+              className="my-10"
             />
-          </div>
-        )}
 
-        {/* Video Embed */}
-        {videoEmbed && videoEmbed.type === "youtube" && (
-          <div className="mt-8 overflow-hidden rounded-3xl border border-[var(--border)] bg-black shadow-sm">
-            <div className="aspect-video w-full">
-              <iframe
-                src={videoEmbed.embedUrl}
-                title={post.title}
-                className="h-full w-full"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
-            </div>
-          </div>
-        )}
-
-        {videoEmbed && videoEmbed.type === "external" && (
-          <a
-            href={videoEmbed.embedUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-8 inline-flex items-center gap-2 rounded-2xl border border-[var(--vermilion)]/30 bg-[var(--vermilion-soft)] px-5 py-3 text-sm font-semibold text-[var(--vermilion)] transition hover:border-[var(--vermilion)]"
-          >
-            <PlayCircle className="h-5 w-5" />
-            Watch accompanying video / reel
-          </a>
-        )}
-
-        {/* Body + Sticky TOC */}
-        <div className="mt-10 grid gap-12 lg:grid-cols-12">
-          <div className="min-w-0 lg:col-span-8">
             <div
               id="article-content"
               className="prose-editorial"
               dangerouslySetInnerHTML={{ __html: post.html }}
             />
 
+            {/* End-of-Article Ad Space */}
+            <AdSlot
+              variant="in-article"
+              slotId={process.env.NEXT_PUBLIC_ADSENSE_SLOT_ARTICLE}
+              className="my-14"
+            />
+
             {/* Tags */}
             {post.tags.length > 0 && (
-              <div className="mt-12 flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-6">
+              <div className="mt-10 flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-6">
                 {post.tags.map((tag) => (
                   <Link
                     key={tag}
@@ -219,6 +270,8 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
                 {olderPost ? (
                   <Link
                     href={`/blog/${olderPost.slug}/`}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="group rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 transition hover:border-[var(--ink)]"
                   >
                     <span className="inline-flex items-center gap-1 font-[family-name:var(--font-mono)] text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
@@ -236,6 +289,8 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
                 {newerPost && (
                   <Link
                     href={`/blog/${newerPost.slug}/`}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="group rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 text-right transition hover:border-[var(--ink)]"
                   >
                     <span className="inline-flex items-center justify-end gap-1 font-[family-name:var(--font-mono)] text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
@@ -251,15 +306,21 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
             )}
           </div>
 
-          {/* Sidebar */}
-          <aside className="lg:col-span-4">
+          {/* Right Rail (starts right beside title & cover image with Top Right Ad + TOC + Author) */}
+          <aside className="min-w-0">
             <div className="sticky top-24 space-y-6">
+              {/* Top-Right Ad Slot directly beside header & cover image */}
+              <AdSlot
+                variant="sidebar"
+                slotId={process.env.NEXT_PUBLIC_ADSENSE_SLOT_SIDEBAR}
+              />
+
               {post.toc.length >= 2 && (
                 <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
                   <p className="font-[family-name:var(--font-mono)] text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--ink-muted)]">
                     On This Page
                   </p>
-                  <ul className="mt-3 space-y-2 text-sm">
+                  <ul className="mt-3 space-y-2.5 text-sm leading-snug">
                     {post.toc.map((item) => (
                       <li key={item.id} className={item.level === 3 ? "pl-3" : ""}>
                         <a

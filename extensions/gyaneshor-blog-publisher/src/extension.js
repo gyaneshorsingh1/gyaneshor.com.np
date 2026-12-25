@@ -279,7 +279,7 @@ async function promptQuickLogin(context, treeProvider) {
   return session;
 }
 
-async function openComposerPanel(context, treeProvider, initialPost = null) {
+async function openComposerPanel(context, treeProvider, initialPost = null, options = {}) {
   const root = getWorkspaceRoot();
   if (!root) {
     vscode.window.showErrorMessage("Open the gyaneshor.com.np workspace folder first.");
@@ -291,12 +291,33 @@ async function openComposerPanel(context, treeProvider, initialPost = null) {
 
   const panel = vscode.window.createWebviewPanel(
     "gyaneshorBlogComposer",
-    initialPost ? `Edit: ${initialPost.title}` : session ? "New Blog Post" : "Admin Login — Gyaneshor Blog",
+    initialPost
+      ? `Edit: ${initialPost.title}`
+      : session
+        ? options.bulkPaste
+          ? "Bulk Paste Blog Post"
+          : "New Blog Post"
+        : "Admin Login — Gyaneshor Blog",
     vscode.ViewColumn.One,
     { enableScripts: true, retainContextWhenHidden: true }
   );
 
-  panel.webview.html = getComposerHtml({ initialPost, session, apiBaseUrl });
+  let initialClipboard = "";
+  if (options.bulkPaste && session) {
+    try {
+      initialClipboard = (await vscode.env.clipboard.readText()) || "";
+    } catch {
+      initialClipboard = "";
+    }
+  }
+
+  panel.webview.html = getComposerHtml({
+    initialPost,
+    session,
+    apiBaseUrl,
+    focusBulkPaste: Boolean(options.bulkPaste),
+    initialClipboard,
+  });
 
   panel.webview.onDidReceiveMessage(
     async (msg) => {
@@ -498,6 +519,9 @@ function activate(context) {
     }),
 
     vscode.commands.registerCommand("gyaneshorBlog.newPost", () => openComposerPanel(context, treeProvider, null)),
+    vscode.commands.registerCommand("gyaneshorBlog.bulkPaste", () =>
+      openComposerPanel(context, treeProvider, null, { bulkPaste: true })
+    ),
     vscode.commands.registerCommand("gyaneshorBlog.openComposer", () => openComposerPanel(context, treeProvider, null)),
     vscode.commands.registerCommand("gyaneshorBlog.refresh", () => treeProvider.refresh()),
 

@@ -47,7 +47,12 @@ export function PostCard({ post, variant = "default" }: { post: PostMeta; varian
             </div>
 
             <h3 className="mt-4 font-[family-name:var(--font-display)] text-2xl font-bold leading-tight tracking-tight text-[var(--ink)] sm:text-3xl">
-              <Link href={`/blog/${post.slug}/`} className="hover:underline decoration-2 underline-offset-4">
+              <Link
+                href={`/blog/${post.slug}/`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:underline decoration-2 underline-offset-4"
+              >
                 {post.title}
               </Link>
             </h3>
@@ -68,6 +73,8 @@ export function PostCard({ post, variant = "default" }: { post: PostMeta; varian
 
               <Link
                 href={`/blog/${post.slug}/`}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--ink)] transition group-hover:translate-x-0.5"
               >
                 Read post
@@ -92,7 +99,12 @@ export function PostCard({ post, variant = "default" }: { post: PostMeta; varian
             </span>
           </div>
           <h3 className="mt-2 font-[family-name:var(--font-display)] text-lg font-bold leading-snug text-[var(--ink)]">
-            <Link href={`/blog/${post.slug}/`} className="transition hover:text-[var(--cobalt)]">
+            <Link
+              href={`/blog/${post.slug}/`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transition hover:text-[var(--cobalt)]"
+            >
               {post.title}
             </Link>
           </h3>
@@ -100,6 +112,8 @@ export function PostCard({ post, variant = "default" }: { post: PostMeta; varian
         </div>
         <Link
           href={`/blog/${post.slug}/`}
+          target="_blank"
+          rel="noopener noreferrer"
           aria-label={`Read ${post.title}`}
           className="mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-soft)] transition group-hover:border-[var(--ink)] group-hover:bg-[var(--ink)] group-hover:text-[var(--bg)]"
         >
@@ -115,7 +129,12 @@ export function PostCard({ post, variant = "default" }: { post: PostMeta; varian
     >
       <div className={`h-1 w-full ${accentBar}`} />
       {post.coverImage && (
-        <Link href={`/blog/${post.slug}/`} className="block overflow-hidden border-b border-[var(--border)]">
+        <Link
+          href={`/blog/${post.slug}/`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block overflow-hidden border-b border-[var(--border)]"
+        >
           <img
             src={post.coverImage}
             alt={post.title}
@@ -136,7 +155,12 @@ export function PostCard({ post, variant = "default" }: { post: PostMeta; varian
         </div>
 
         <h3 className="mt-4 font-[family-name:var(--font-display)] text-xl font-bold leading-snug tracking-tight text-[var(--ink)]">
-          <Link href={`/blog/${post.slug}/`} className="hover:underline decoration-2 underline-offset-4">
+          <Link
+            href={`/blog/${post.slug}/`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:underline decoration-2 underline-offset-4"
+          >
             {post.title}
           </Link>
         </h3>
@@ -166,6 +190,8 @@ export function PostCard({ post, variant = "default" }: { post: PostMeta; varian
           </div>
           <Link
             href={`/blog/${post.slug}/`}
+            target="_blank"
+            rel="noopener noreferrer"
             className="inline-flex items-center gap-1 font-sans text-xs font-semibold text-[var(--ink)] transition group-hover:translate-x-0.5"
           >
             Read

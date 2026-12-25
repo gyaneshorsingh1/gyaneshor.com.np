@@ -2,7 +2,7 @@
   "name": "gyaneshor-blog-publisher",
   "displayName": "Gyaneshor Blog Publisher (Local)",
   "description": "Local-only code editor extension with admin login to create, edit, delete, and publish blog posts directly to www.gyaneshor.com.np.",
-  "version": "1.2.0",
+  "version": "1.4.0",
   "publisher": "gyaneshor-local",
   "private": true,
   "engines": {
@@ -66,6 +66,12 @@
         "title": "New Blog Post",
         "category": "Gyaneshor Blog",
         "icon": "$(add)"
+      },
+      {
+        "command": "gyaneshorBlog.bulkPaste",
+        "title": "Bulk Paste New Post (Auto-Fill)",
+        "category": "Gyaneshor Blog",
+        "icon": "$(clippy)"
       },
       {
         "command": "gyaneshorBlog.openComposer",
@@ -136,14 +142,19 @@
           "group": "navigation@1"
         },
         {
-          "command": "gyaneshorBlog.pushGit",
+          "command": "gyaneshorBlog.bulkPaste",
           "when": "view == gyaneshorBlogPosts",
           "group": "navigation@2"
         },
         {
-          "command": "gyaneshorBlog.refresh",
+          "command": "gyaneshorBlog.pushGit",
           "when": "view == gyaneshorBlogPosts",
           "group": "navigation@3"
+        },
+        {
+          "command": "gyaneshorBlog.refresh",
+          "when": "view == gyaneshorBlogPosts",
+          "group": "navigation@4"
         },
         {
           "command": "gyaneshorBlog.login",

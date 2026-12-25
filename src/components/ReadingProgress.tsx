@@ -1,31 +1,69 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 
 export function ReadingProgress() {
-  const [progress, setProgress] = useState(0);
+  const barRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    function onScroll() {
+    const bar = barRef.current;
+    if (!bar) return;
+
+    let current = 0;
+    let target = 0;
+    let rafId = 0;
+
+    function computeTarget() {
       const doc = document.documentElement;
       const scrollTop = window.scrollY || doc.scrollTop;
       const max = doc.scrollHeight - window.innerHeight;
       if (max <= 0) {
-        setProgress(100);
+        target = 1;
+      } else {
+        target = Math.min(1, Math.max(0, scrollTop / max));
+      }
+    }
+
+    function tick() {
+      const diff = target - current;
+      if (Math.abs(diff) < 0.0008) {
+        current = target;
+        bar!.style.transform = `scaleX(${current})`;
+        rafId = 0;
         return;
       }
-      setProgress(Math.min(100, Math.max(0, (scrollTop / max) * 100)));
+      current += diff * 0.16;
+      bar!.style.transform = `scaleX(${current})`;
+      rafId = window.requestAnimationFrame(tick);
     }
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+
+    function schedule() {
+      computeTarget();
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    }
+
+    computeTarget();
+    current = target;
+    bar.style.transform = `scaleX(${current})`;
+
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
+
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, []);
 
   return (
-    <div className="fixed inset-x-0 top-0 z-[60] h-[3px] bg-transparent pointer-events-none">
+    <div className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-[3.5px] bg-[var(--border)]/40">
       <div
-        className="h-full bg-gradient-to-r from-[var(--cobalt)] to-[var(--vermilion)] transition-[width] duration-75"
-        style={{ width: `${progress}%` }}
+        ref={barRef}
+        className="h-full w-full origin-left bg-gradient-to-r from-[var(--cobalt)] via-[#6366f1] to-[var(--vermilion)] will-change-transform"
+        style={{ transform: "scaleX(0)" }}
       />
     </div>
   );

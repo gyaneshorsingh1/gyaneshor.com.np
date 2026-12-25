@@ -60,7 +60,10 @@ export async function renderMarkdown(markdown: string): Promise<string> {
     .use(rehypeStringify)
     .process(markdown);
 
-  return String(result);
+  return String(result).replace(
+    /<a\s+(?![^>]*\btarget=)([^>]*href=["']https?:\/\/[^"']+["'][^>]*)>/gi,
+    '<a $1 target="_blank" rel="noopener noreferrer">'
+  );
 }
 
 export function getVideoEmbedInfo(url?: string): { type: "youtube" | "external"; embedUrl: string } | null {

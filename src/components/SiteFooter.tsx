@@ -69,6 +69,11 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/privacy/" className="text-[var(--ink-soft)] transition hover:text-[var(--ink)]">
+                  Privacy Policy
+                </Link>
+              </li>
+              <li>
                 <Link
                   href="/feed.xml"
                   className="inline-flex items-center gap-1.5 text-[var(--ink-soft)] transition hover:text-[var(--vermilion)]"
