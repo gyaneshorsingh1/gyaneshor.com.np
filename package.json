@@ -15,6 +15,7 @@
     "ext:install": "powershell -ExecutionPolicy Bypass -File scripts/install-extension.ps1"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
     "gray-matter": "^4.0.3",
     "highlight.js": "^11.11.1",
     "lucide-react": "^0.511.0",
