@@ -1,0 +1,198 @@
+{
+  "name": "gyaneshor-blog-publisher",
+  "displayName": "Gyaneshor Blog Publisher (Local)",
+  "description": "Local-only code editor extension with admin login to create, edit, delete, and publish blog posts directly to www.gyaneshor.com.np.",
+  "version": "1.2.0",
+  "publisher": "gyaneshor-local",
+  "private": true,
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "icon": "media/icon.png",
+  "main": "./src/extension.js",
+  "activationEvents": [
+    "workspaceContains:content/posts",
+    "onView:gyaneshorBlogPosts",
+    "onCommand:gyaneshorBlog.login",
+    "onCommand:gyaneshorBlog.openComposer",
+    "onCommand:gyaneshorBlog.newPost"
+  ],
+  "contributes": {
+    "configuration": {
+      "title": "Gyaneshor Blog Publisher",
+      "properties": {
+        "gyaneshorBlog.apiBaseUrl": {
+          "type": "string",
+          "default": "",
+          "description": "Optional remote Blog API base URL (e.g. https://www.gyaneshor.com.np). Leave empty to read/write local content/posts/*.md directly."
+        }
+      }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "gyaneshorBlog",
+          "title": "Gyaneshor Blog",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "gyaneshorBlog": [
+        {
+          "id": "gyaneshorBlogPosts",
+          "name": "Blog Posts"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "gyaneshorBlog.login",
+        "title": "Admin Login",
+        "category": "Gyaneshor Blog",
+        "icon": "$(lock)"
+      },
+      {
+        "command": "gyaneshorBlog.logout",
+        "title": "Admin Logout",
+        "category": "Gyaneshor Blog",
+        "icon": "$(sign-out)"
+      },
+      {
+        "command": "gyaneshorBlog.newPost",
+        "title": "New Blog Post",
+        "category": "Gyaneshor Blog",
+        "icon": "$(add)"
+      },
+      {
+        "command": "gyaneshorBlog.openComposer",
+        "title": "Open Composer",
+        "category": "Gyaneshor Blog",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "gyaneshorBlog.editPost",
+        "title": "Edit in Composer",
+        "category": "Gyaneshor Blog",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "gyaneshorBlog.openMarkdown",
+        "title": "Open Markdown File",
+        "category": "Gyaneshor Blog",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "gyaneshorBlog.togglePublish",
+        "title": "Toggle Publish / Draft",
+        "category": "Gyaneshor Blog",
+        "icon": "$(rocket)"
+      },
+      {
+        "command": "gyaneshorBlog.deletePost",
+        "title": "Delete Post",
+        "category": "Gyaneshor Blog",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "gyaneshorBlog.refresh",
+        "title": "Refresh Posts",
+        "category": "Gyaneshor Blog",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "gyaneshorBlog.validate",
+        "title": "Validate All Posts",
+        "category": "Gyaneshor Blog",
+        "icon": "$(check)"
+      },
+      {
+        "command": "gyaneshorBlog.pushGit",
+        "title": "Commit & Push Blog Changes to GitHub",
+        "category": "Gyaneshor Blog",
+        "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "gyaneshorBlog.startPreview",
+        "title": "Start Local Preview Server",
+        "category": "Gyaneshor Blog",
+        "icon": "$(globe)"
+      },
+      {
+        "command": "gyaneshorBlog.copyAgentPrompt",
+        "title": "Copy Prompt for AI Agent",
+        "category": "Gyaneshor Blog",
+        "icon": "$(sparkle)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "gyaneshorBlog.newPost",
+          "when": "view == gyaneshorBlogPosts",
+          "group": "navigation@1"
+        },
+        {
+          "command": "gyaneshorBlog.pushGit",
+          "when": "view == gyaneshorBlogPosts",
+          "group": "navigation@2"
+        },
+        {
+          "command": "gyaneshorBlog.refresh",
+          "when": "view == gyaneshorBlogPosts",
+          "group": "navigation@3"
+        },
+        {
+          "command": "gyaneshorBlog.login",
+          "when": "view == gyaneshorBlogPosts",
+          "group": "1_auth@1"
+        },
+        {
+          "command": "gyaneshorBlog.logout",
+          "when": "view == gyaneshorBlogPosts",
+          "group": "1_auth@2"
+        },
+        {
+          "command": "gyaneshorBlog.startPreview",
+          "when": "view == gyaneshorBlogPosts",
+          "group": "2_actions@1"
+        },
+        {
+          "command": "gyaneshorBlog.validate",
+          "when": "view == gyaneshorBlogPosts",
+          "group": "2_actions@2"
+        },
+        {
+          "command": "gyaneshorBlog.copyAgentPrompt",
+          "when": "view == gyaneshorBlogPosts",
+          "group": "2_actions@3"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "gyaneshorBlog.editPost",
+          "when": "view == gyaneshorBlogPosts && viewItem == post",
+          "group": "inline@1"
+        },
+        {
+          "command": "gyaneshorBlog.togglePublish",
+          "when": "view == gyaneshorBlogPosts && viewItem == post",
+          "group": "inline@2"
+        },
+        {
+          "command": "gyaneshorBlog.openMarkdown",
+          "when": "view == gyaneshorBlogPosts && viewItem == post",
+          "group": "1_actions@1"
+        },
+        {
+          "command": "gyaneshorBlog.deletePost",
+          "when": "view == gyaneshorBlogPosts && viewItem == post",
+          "group": "2_danger@1"
+        }
+      ]
+    }
+  }
+}

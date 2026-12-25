@@ -1,0 +1,17 @@
+# dependencies
+node_modules/
+extensions/gyaneshor-blog-publisher/node_modules/
+extensions/gyaneshor-blog-publisher/dist/
+extensions/gyaneshor-blog-publisher/*.vsix
+
+# next.js
+.next/
+out/
+next-env.d.ts
+
+# misc
+.DS_Store
+*.log
+.env*.local
+.vercel
+*.tsbuildinfo
