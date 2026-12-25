@@ -26,14 +26,19 @@ export const SITE = {
       handle: "gyaneshor-prasad-singh",
     },
     {
+      label: "TikTok",
+      href: "https://www.tiktok.com/@gyaneshorsingh",
+      handle: "@gyaneshorsingh",
+    },
+    {
       label: "Instagram",
-      href: "https://www.instagram.com/princerahul132/",
-      handle: "@princerahul132",
+      href: "https://www.instagram.com/gyaneshor_singh/",
+      handle: "@gyaneshor_singh",
     },
     {
       label: "Facebook",
-      href: "https://www.facebook.com/rahulsingh.hancy1",
-      handle: "rahulsingh.hancy1",
+      href: "https://www.facebook.com/gyaneshor1/",
+      handle: "gyaneshor1",
     },
   ],
 } as const;
