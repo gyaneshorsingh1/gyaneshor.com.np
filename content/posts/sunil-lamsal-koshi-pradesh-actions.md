@@ -2,6 +2,7 @@
 title: "कोशी प्रदेशमा पूर्वाधारमन्त्री सुनिल लम्सालको ‘एक्सन मोड’: ६३+ आयोजना, १३ ठेक्का रद्द र उठेका प्रश्नहरू"
 slug: "sunil-lamsal-koshi-pradesh-actions"
 date: "2026-12-25"
+updatedAt: "2026-12-25"
 category: "youth-voice"
 format: "article"
 language: "bilingual"
