@@ -46,7 +46,37 @@ function getImagesDir(root) {
   return path.join(root, "public", "images", "posts");
 }
 
-function loadAllPosts(root) {
+async function apiRequest(apiBaseUrl, apiPath, { method = "GET", token = "", body = null } = {}) {
+  if (typeof fetch !== "function") {
+    throw new Error("Global fetch() is unavailable in this editor runtime.");
+  }
+  const url = `${apiBaseUrl}${apiPath}`;
+  const headers = { "Content-Type": "application/json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const res = await fetch(url, {
+    method,
+    headers,
+    ...(body !== null ? { body: JSON.stringify(body) } : {}),
+  });
+
+  let data = null;
+  try {
+    data = await res.json();
+  } catch {
+    data = null;
+  }
+  if (!res.ok) {
+    const msg = (data && (data.error || data.message)) || `HTTP ${res.status} from ${url}`;
+    const err = new Error(msg);
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+function loadLocalPosts(root) {
+  if (!root) return [];
   const postsDir = getPostsDir(root);
   if (!fs.existsSync(postsDir)) return [];
   const files = fs.readdirSync(postsDir).filter((f) => /\.(md|mdx)$/i.test(f) && !f.startsWith("_"));
@@ -59,6 +89,7 @@ function loadAllPosts(root) {
     return {
       file,
       filePath,
+      source: "local",
       slug: String(slug),
       title: String(data.title || slug),
       date: String(data.date || new Date().toISOString().slice(0, 10)),
@@ -81,15 +112,38 @@ function loadAllPosts(root) {
   return posts;
 }
 
+async function loadPosts(session) {
+  const apiBaseUrl = getApiBaseUrl();
+  if (apiBaseUrl && session?.token) {
+    const data = await apiRequest(apiBaseUrl, "/api/posts", {
+      method: "GET",
+      token: session.token,
+    });
+    return (data.posts || []).map((p) => ({
+      ...p,
+      source: "api",
+      file: `${p.slug}.md`,
+      filePath: "",
+      tags: Array.isArray(p.tags) ? p.tags : [],
+    }));
+  }
+  return loadLocalPosts(getWorkspaceRoot());
+}
+
 class LockedItem extends vscode.TreeItem {
   constructor() {
     super("Sign in as Admin to manage posts", vscode.TreeItemCollapsibleState.None);
     this.iconPath = new vscode.ThemeIcon("lock");
     this.description = "Click to login";
-    this.command = {
-      command: "gyaneshorBlog.login",
-      title: "Admin Login",
-    };
+    this.command = { command: "gyaneshorBlog.login", title: "Admin Login" };
+  }
+}
+
+class BlogInfoItem extends vscode.TreeItem {
+  constructor(label, description) {
+    super(label, vscode.TreeItemCollapsibleState.None);
+    this.description = description;
+    this.iconPath = new vscode.ThemeIcon("info");
   }
 }
 
@@ -107,9 +161,10 @@ class BlogPostItem extends vscode.TreeItem {
     super(post.title, vscode.TreeItemCollapsibleState.None);
     this.post = post;
     this.contextValue = "post";
-    this.description = `${post.date} · ${post.category}`;
+    this.description = `${post.date} · ${post.category}${post.source === "api" ? " · API" : ""}`;
     this.tooltip = new vscode.MarkdownString(
       `**${post.title}**\n\n` +
+        `- Source: \`${post.source === "api" ? "Live API" : "Local File"}\`\n` +
         `- Status: \`${post.draft ? "Draft" : "Published"}\`\n` +
         `- Category: \`${post.category}\`\n` +
         `- Language: \`${post.language}\`\n` +
@@ -143,21 +198,25 @@ class BlogTreeProvider {
 
   async getChildren(element) {
     const session = await resolveSession(this.context);
-    if (!session) {
-      return [new LockedItem()];
-    }
-
-    const root = getWorkspaceRoot();
-    if (!root) return [];
+    if (!session) return [new LockedItem()];
 
     if (!element) {
-      const all = loadAllPosts(root);
-      const published = all.filter((p) => !p.draft);
-      const drafts = all.filter((p) => p.draft);
-      return [
-        new BlogGroupItem("Published", published, false),
-        new BlogGroupItem("Drafts", drafts, true),
-      ];
+      try {
+        const all = await loadPosts(session);
+        const published = all.filter((p) => !p.draft);
+        const drafts = all.filter((p) => p.draft);
+        return [
+          new BlogGroupItem("Published", published, false),
+          new BlogGroupItem("Drafts", drafts, true),
+        ];
+      } catch (err) {
+        if (err.status === 401) {
+          runtimeSession = null;
+          await clearSession(this.context.secrets);
+          return [new LockedItem()];
+        }
+        return [new BlogInfoItem("Failed to load posts", err.message)];
+      }
     }
 
     if (element instanceof BlogGroupItem) {
@@ -233,26 +292,53 @@ function savePostToDisk(root, payload) {
   return { targetPath, slug, data };
 }
 
-async function syncPostToRemoteApi(apiBaseUrl, saved) {
-  if (!apiBaseUrl || typeof fetch !== "function") return null;
-  const endpoint = `${apiBaseUrl}/api/posts`;
-  const res = await fetch(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      ...saved.data,
-      content: saved.content || "",
-    }),
-  });
-  if (!res.ok) {
-    throw new Error(`API ${endpoint} responded with HTTP ${res.status}`);
+async function performLogin(context, { id, password, apiBaseUrl, remember = true }) {
+  const cleanUrl = String(apiBaseUrl || getApiBaseUrl() || "").trim().replace(/\/+$/, "");
+
+  await vscode.workspace
+    .getConfiguration("gyaneshorBlog")
+    .update("apiBaseUrl", cleanUrl, vscode.ConfigurationTarget.Workspace);
+
+  if (cleanUrl) {
+    // Authenticate against live Vercel / Next.js server API
+    const data = await apiRequest(cleanUrl, "/api/auth/login", {
+      method: "POST",
+      body: { id: String(id || "").trim(), password: String(password || "") },
+    });
+    const sessionObj = {
+      id: data.id || String(id).trim(),
+      token: data.token,
+      apiBaseUrl: cleanUrl,
+      expiresAt: data.expiresAt || Date.now() + 7 * 24 * 60 * 60 * 1000,
+      remember,
+    };
+    const saved = remember ? await saveSession(context.secrets, sessionObj) : sessionObj;
+    runtimeSession = saved;
+    return { session: saved, apiBaseUrl: cleanUrl };
   }
-  return `Synced to API: ${endpoint}`;
+
+  // Local Disk Mode login (when apiBaseUrl is blank)
+  if (!verifyAdminCredentials(id, password)) {
+    throw new Error("Invalid Admin ID or password.");
+  }
+  const sessionObj = { id: String(id).trim(), token: null, apiBaseUrl: "", remember };
+  const saved = remember ? await saveSession(context.secrets, sessionObj) : sessionObj;
+  runtimeSession = saved;
+  return { session: saved, apiBaseUrl: "" };
 }
 
 async function promptQuickLogin(context, treeProvider) {
+  const apiBaseUrl = await vscode.window.showInputBox({
+    title: "Gyaneshor Blog Login (1/3)",
+    prompt: "Live API URL (e.g. https://www.gyaneshor.com.np) — leave blank for Local Disk Mode",
+    value: getApiBaseUrl(),
+    placeHolder: "https://www.gyaneshor.com.np",
+    ignoreFocusOut: true,
+  });
+  if (apiBaseUrl === undefined) return null;
+
   const id = await vscode.window.showInputBox({
-    title: "Gyaneshor Blog Admin Login (1/2)",
+    title: "Gyaneshor Blog Login (2/3)",
     prompt: "Enter your Admin ID",
     placeHolder: "gyaneshorsingh",
     ignoreFocusOut: true,
@@ -260,34 +346,38 @@ async function promptQuickLogin(context, treeProvider) {
   if (!id) return null;
 
   const password = await vscode.window.showInputBox({
-    title: "Gyaneshor Blog Admin Login (2/2)",
+    title: "Gyaneshor Blog Login (3/3)",
     prompt: "Enter your Admin Password",
     password: true,
     ignoreFocusOut: true,
   });
   if (!password) return null;
 
-  if (!verifyAdminCredentials(id, password)) {
-    vscode.window.showErrorMessage("Invalid Admin ID or password.");
+  try {
+    const result = await performLogin(context, { id, password, apiBaseUrl, remember: true });
+    treeProvider.refresh();
+    vscode.window.showInformationMessage(
+      result.apiBaseUrl
+        ? `Signed in to live API (${result.apiBaseUrl}) as ${result.session.id}.`
+        : `Signed in (Local Disk Mode) as ${result.session.id}.`
+    );
+    return result.session;
+  } catch (err) {
+    vscode.window.showErrorMessage(`Login failed: ${err.message}`);
     return null;
   }
-
-  const session = await saveSession(context.secrets, id, true);
-  runtimeSession = session;
-  treeProvider.refresh();
-  vscode.window.showInformationMessage(`Signed in as ${session.id}.`);
-  return session;
 }
 
 async function openComposerPanel(context, treeProvider, initialPost = null, options = {}) {
   const root = getWorkspaceRoot();
-  if (!root) {
-    vscode.window.showErrorMessage("Open the gyaneshor.com.np workspace folder first.");
-    return;
-  }
-
   const session = await resolveSession(context);
   const apiBaseUrl = getApiBaseUrl();
+
+  if (!root && !apiBaseUrl) {
+    vscode.window.showErrorMessage("Open the gyaneshor.com.np folder or enter your Live API URL on login.");
+  }
+
+  let pendingCoverUpload = null;
 
   const panel = vscode.window.createWebviewPanel(
     "gyaneshorBlogComposer",
@@ -323,36 +413,33 @@ async function openComposerPanel(context, treeProvider, initialPost = null, opti
     async (msg) => {
       try {
         if (msg.type === "login") {
-          if (!verifyAdminCredentials(msg.id, msg.password)) {
+          try {
+            const result = await performLogin(context, {
+              id: msg.id,
+              password: msg.password,
+              apiBaseUrl: msg.apiBaseUrl,
+              remember: Boolean(msg.remember),
+            });
+            panel.title = initialPost ? `Edit: ${initialPost.title}` : "New Blog Post";
+            treeProvider.refresh();
+            panel.webview.postMessage({
+              type: "authResult",
+              ok: true,
+              session: result.session,
+              apiBaseUrl: result.apiBaseUrl,
+            });
+            vscode.window.showInformationMessage(
+              result.apiBaseUrl
+                ? `Signed in to live API (${result.apiBaseUrl}) as ${result.session.id}.`
+                : `Signed in (Local Mode) as ${result.session.id}.`
+            );
+          } catch (loginErr) {
             panel.webview.postMessage({
               type: "authResult",
               ok: false,
-              text: "Invalid Admin ID or password.",
+              text: loginErr.message || "Invalid Admin ID or password.",
             });
-            return;
           }
-
-          if (typeof msg.apiBaseUrl === "string") {
-            const cleanUrl = msg.apiBaseUrl.trim().replace(/\/+$/, "");
-            await vscode.workspace
-              .getConfiguration("gyaneshorBlog")
-              .update("apiBaseUrl", cleanUrl, vscode.ConfigurationTarget.Workspace);
-          }
-
-          const newSession = msg.remember
-            ? await saveSession(context.secrets, msg.id, true)
-            : { id: String(msg.id).trim(), loggedInAt: new Date().toISOString(), remember: false };
-          runtimeSession = newSession;
-          panel.title = initialPost ? `Edit: ${initialPost.title}` : "New Blog Post";
-          treeProvider.refresh();
-
-          panel.webview.postMessage({
-            type: "authResult",
-            ok: true,
-            session: newSession,
-            apiBaseUrl: getApiBaseUrl(),
-          });
-          vscode.window.showInformationMessage(`Signed in as ${newSession.id}.`);
           return;
         }
 
@@ -366,7 +453,6 @@ async function openComposerPanel(context, treeProvider, initialPost = null, opti
           return;
         }
 
-        // All actions below require an authenticated admin session.
         const activeSession = await resolveSession(context);
         if (!activeSession) {
           panel.webview.postMessage({ type: "loggedOut" });
@@ -383,15 +469,27 @@ async function openComposerPanel(context, treeProvider, initialPost = null, opti
           const srcPath = picked[0].fsPath;
           const ext = path.extname(srcPath).toLowerCase() || ".png";
           const safeSlug = slugify(msg.slug || msg.title || "cover");
-          const imagesDir = getImagesDir(root);
-          fs.mkdirSync(imagesDir, { recursive: true });
-          const fileName = `${safeSlug}-${Date.now().toString(36)}${ext}`;
-          fs.copyFileSync(srcPath, path.join(imagesDir, fileName));
-          panel.webview.postMessage({
-            type: "coverSelected",
-            coverImage: `/images/posts/${fileName}`,
-            fileName,
-          });
+
+          const currentApi = getApiBaseUrl();
+          if (currentApi && activeSession.token) {
+            const base64 = fs.readFileSync(srcPath).toString("base64");
+            pendingCoverUpload = { coverBase64: base64, coverExt: ext, fileName: `${safeSlug}${ext}` };
+            panel.webview.postMessage({
+              type: "coverSelected",
+              coverImage: `/images/posts/${safeSlug}${ext}`,
+              fileName: `${safeSlug}${ext} (ready to upload via API)`,
+            });
+          } else if (root) {
+            const imagesDir = getImagesDir(root);
+            fs.mkdirSync(imagesDir, { recursive: true });
+            const fileName = `${safeSlug}-${Date.now().toString(36)}${ext}`;
+            fs.copyFileSync(srcPath, path.join(imagesDir, fileName));
+            panel.webview.postMessage({
+              type: "coverSelected",
+              coverImage: `/images/posts/${fileName}`,
+              fileName,
+            });
+          }
           return;
         }
 
@@ -400,19 +498,45 @@ async function openComposerPanel(context, treeProvider, initialPost = null, opti
             panel.webview.postMessage({ type: "status", ok: false, text: "Please enter a post title." });
             return;
           }
-          const saved = savePostToDisk(root, msg.payload);
-          treeProvider.refresh();
 
           const currentApi = getApiBaseUrl();
-          let apiNote = "";
-          if (currentApi) {
-            try {
-              const resText = await syncPostToRemoteApi(currentApi, { ...saved, content: msg.payload.content });
-              if (resText) apiNote = ` · ${resText}`;
-            } catch (apiErr) {
-              apiNote = ` · (API sync failed: ${apiErr.message})`;
-            }
+          if (currentApi && activeSession.token) {
+            const slug = slugify(msg.payload.slug || msg.payload.title);
+            const isEdit = Boolean(initialPost && initialPost.slug);
+            const endpoint = isEdit ? `/api/posts/${encodeURIComponent(initialPost.slug)}` : "/api/posts";
+            panel.webview.postMessage({ type: "status", ok: true, text: "Publishing to live API..." });
+
+            const result = await apiRequest(currentApi, endpoint, {
+              method: isEdit ? "PUT" : "POST",
+              token: activeSession.token,
+              body: {
+                ...msg.payload,
+                slug,
+                ...(pendingCoverUpload ? { coverBase64: pendingCoverUpload.coverBase64, coverExt: pendingCoverUpload.coverExt } : {}),
+              },
+            });
+            pendingCoverUpload = null;
+            treeProvider.refresh();
+            panel.webview.postMessage({
+              type: "saved",
+              slug: result.post?.slug || slug,
+              text: result.message || `Published via API: /blog/${slug}`,
+            });
+            vscode.window.showInformationMessage(result.message || `Published via API: ${msg.payload.title}`);
+            return;
           }
+
+          if (!root) {
+            panel.webview.postMessage({
+              type: "status",
+              ok: false,
+              text: "No workspace folder open. Configure Live API URL or open gyaneshor.com.np.",
+            });
+            return;
+          }
+
+          const saved = savePostToDisk(root, msg.payload);
+          treeProvider.refresh();
 
           if (msg.type === "saveAndPush") {
             panel.webview.postMessage({ type: "status", ok: true, text: "Saved! Pushing to GitHub..." });
@@ -422,7 +546,7 @@ async function openComposerPanel(context, treeProvider, initialPost = null, opti
               type: "saved",
               targetPath: saved.targetPath,
               slug: saved.slug,
-              text: `${gitMsg}${apiNote} (URL: /blog/${saved.slug})`,
+              text: `${gitMsg} (URL: /blog/${saved.slug})`,
             });
             vscode.window.showInformationMessage(`Blog pushed: ${saved.data.title}`);
           } else {
@@ -431,7 +555,7 @@ async function openComposerPanel(context, treeProvider, initialPost = null, opti
               type: "saved",
               targetPath: saved.targetPath,
               slug: saved.slug,
-              text: `${label}: content/posts/${saved.slug}.md${apiNote}`,
+              text: `${label}: content/posts/${saved.slug}.md`,
             });
             const choice = await vscode.window.showInformationMessage(
               `${label}: ${saved.data.title}`,
@@ -471,6 +595,12 @@ async function openComposerPanel(context, treeProvider, initialPost = null, opti
           });
         }
       } catch (err) {
+        if (err.status === 401) {
+          runtimeSession = null;
+          await clearSession(context.secrets);
+          treeProvider.refresh();
+          panel.webview.postMessage({ type: "loggedOut" });
+        }
         panel.webview.postMessage({ type: "status", ok: false, text: `Error: ${err.message}` });
       }
     },
@@ -501,13 +631,17 @@ function activate(context) {
     vscode.commands.registerCommand("gyaneshorBlog.login", async () => {
       const existing = await resolveSession(context);
       if (existing) {
-        vscode.window.showInformationMessage(`Already signed in as ${existing.id}.`);
-        return;
+        const choice = await vscode.window.showInformationMessage(
+          `Already signed in as ${existing.id} (${existing.apiBaseUrl || "Local Mode"}).`,
+          "Logout & Switch"
+        );
+        if (choice !== "Logout & Switch") return;
+        runtimeSession = null;
+        await clearSession(context.secrets);
+        treeProvider.refresh();
       }
       const session = await promptQuickLogin(context, treeProvider);
-      if (session) {
-        statusBar.text = "$(book) Post Blog";
-      }
+      if (session) statusBar.text = "$(book) Post Blog";
     }),
 
     vscode.commands.registerCommand("gyaneshorBlog.logout", async () => {
@@ -532,15 +666,40 @@ function activate(context) {
     vscode.commands.registerCommand("gyaneshorBlog.openMarkdown", async (item) => {
       if (!(await requireAuthOrOpen(item?.post || null))) return;
       const filePath = item?.post?.filePath;
-      if (!filePath || !fs.existsSync(filePath)) return;
+      if (!filePath || !fs.existsSync(filePath)) {
+        vscode.window.showInformationMessage("This post is loaded from the Live API. Use Edit in Composer.");
+        return;
+      }
       const doc = await vscode.workspace.openTextDocument(filePath);
       vscode.window.showTextDocument(doc);
     }),
 
     vscode.commands.registerCommand("gyaneshorBlog.togglePublish", async (item) => {
-      if (!(await requireAuthOrOpen(item?.post || null))) return;
+      const session = await requireAuthOrOpen(item?.post || null);
+      if (!session) return;
       const post = item?.post;
-      if (!post || !fs.existsSync(post.filePath)) return;
+      if (!post) return;
+
+      const apiBaseUrl = getApiBaseUrl();
+      if (apiBaseUrl && session.token) {
+        try {
+          const nextDraft = !Boolean(post.draft);
+          await apiRequest(apiBaseUrl, `/api/posts/${encodeURIComponent(post.slug)}`, {
+            method: "PUT",
+            token: session.token,
+            body: { ...post, draft: nextDraft },
+          });
+          treeProvider.refresh();
+          vscode.window.showInformationMessage(
+            nextDraft ? `Moved to Drafts (API): ${post.title}` : `Published (API): ${post.title}`
+          );
+        } catch (err) {
+          vscode.window.showErrorMessage(`API update failed: ${err.message}`);
+        }
+        return;
+      }
+
+      if (!fs.existsSync(post.filePath)) return;
       const raw = fs.readFileSync(post.filePath, "utf8");
       const { data, content } = parseFrontmatter(raw);
       data.draft = !Boolean(data.draft);
@@ -553,15 +712,34 @@ function activate(context) {
     }),
 
     vscode.commands.registerCommand("gyaneshorBlog.deletePost", async (item) => {
-      if (!(await requireAuthOrOpen(item?.post || null))) return;
+      const session = await requireAuthOrOpen(item?.post || null);
+      if (!session) return;
       const post = item?.post;
-      if (!post || !fs.existsSync(post.filePath)) return;
+      if (!post) return;
+
       const confirm = await vscode.window.showWarningMessage(
-        `Delete "${post.title}"? This removes content/posts/${post.file}.`,
+        `Delete "${post.title}"?`,
         { modal: true },
         "Delete"
       );
       if (confirm !== "Delete") return;
+
+      const apiBaseUrl = getApiBaseUrl();
+      if (apiBaseUrl && session.token) {
+        try {
+          await apiRequest(apiBaseUrl, `/api/posts/${encodeURIComponent(post.slug)}`, {
+            method: "DELETE",
+            token: session.token,
+          });
+          treeProvider.refresh();
+          vscode.window.showInformationMessage(`Deleted via API: ${post.title}`);
+        } catch (err) {
+          vscode.window.showErrorMessage(`API delete failed: ${err.message}`);
+        }
+        return;
+      }
+
+      if (!fs.existsSync(post.filePath)) return;
       fs.unlinkSync(post.filePath);
       treeProvider.refresh();
       vscode.window.showInformationMessage(`Deleted: ${post.title}`);
@@ -611,7 +789,6 @@ function activate(context) {
     })
   );
 
-  // Sync status bar icon if already signed in
   resolveSession(context).then((session) => {
     if (session) statusBar.text = "$(book) Post Blog";
   });

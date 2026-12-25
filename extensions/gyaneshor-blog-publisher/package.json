@@ -2,7 +2,7 @@
   "name": "gyaneshor-blog-publisher",
   "displayName": "Gyaneshor Blog Publisher (Local)",
   "description": "Local-only code editor extension with admin login to create, edit, delete, and publish blog posts directly to www.gyaneshor.com.np.",
-  "version": "1.4.0",
+  "version": "1.5.1",
   "publisher": "gyaneshor-local",
   "private": true,
   "engines": {

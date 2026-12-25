@@ -2,8 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, Loader2, Lock, ShieldAlert } from "lucide-react";
-import { createOwnerSession, getOwnerSession, verifyOwnerCredentials } from "@/lib/auth";
+import { Eye, EyeOff, Loader2, Lock } from "lucide-react";
 
 export function LoginForm() {
   const router = useRouter();
@@ -14,9 +13,13 @@ export function LoginForm() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (getOwnerSession()) {
-      router.replace("/admin/");
-    }
+    fetch("/api/auth/me", { credentials: "include" })
+      .then((res) => {
+        if (res.ok) router.replace("/admin");
+      })
+      .catch(() => {
+        // stay on login
+      });
   }, [router]);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -25,16 +28,21 @@ export function LoginForm() {
     setSubmitting(true);
 
     try {
-      const ok = await verifyOwnerCredentials(id, password);
-      if (!ok) {
-        setError("Invalid ID or password.");
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ id: id.trim(), password }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        setError(data.error || "Invalid ID or password.");
         setSubmitting(false);
         return;
       }
-      createOwnerSession(id);
-      router.replace("/admin/");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to verify credentials in this browser.");
+      router.replace("/admin");
+    } catch {
+      setError("Network error while signing in. Please try again.");
       setSubmitting(false);
     }
   }
@@ -49,7 +57,7 @@ export function LoginForm() {
           <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[var(--ink)]">
             Owner Login
           </h1>
-          <p className="text-xs text-[var(--ink-muted)]">Private access for Gyaneshor Singh</p>
+          <p className="text-xs text-[var(--ink-muted)]">Server-verified access for Gyaneshor Singh</p>
         </div>
       </div>
 
@@ -125,14 +133,6 @@ export function LoginForm() {
           )}
         </button>
       </form>
-
-      <div className="mt-6 flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-800 dark:text-amber-200">
-        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-        <p>
-          Static preview gate only. Because this site is built with static export, replace this with real
-          server-side auth before storing sensitive data or deploying publicly.
-        </p>
-      </div>
     </div>
   );
 }
