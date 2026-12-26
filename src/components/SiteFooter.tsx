@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, Mail, Phone, Rss } from "lucide-react";
+import { ArrowUpRight, Mail, MessageCircle, Phone, Rss } from "lucide-react";
 import { CATEGORIES, SITE } from "@/lib/site";
 
 export function SiteFooter() {
@@ -119,11 +119,22 @@ export function SiteFooter() {
               </li>
               <li>
                 <a
-                  href={`tel:${SITE.phone.replace(/\s+/g, "")}`}
+                  href={`tel:${SITE.phone.replace(/[^+\d]/g, "")}`}
                   className="inline-flex items-center gap-2 transition hover:text-[var(--cobalt)]"
                 >
                   <Phone className="h-4 w-4 shrink-0 text-[var(--ink-muted)]" />
                   {SITE.phone}
+                </a>
+              </li>
+              <li>
+                <a
+                  href={SITE.whatsapp}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 transition hover:text-[var(--emerald)]"
+                >
+                  <MessageCircle className="h-4 w-4 shrink-0 text-[var(--ink-muted)]" />
+                  WhatsApp: {SITE.phone}
                 </a>
               </li>
             </ul>

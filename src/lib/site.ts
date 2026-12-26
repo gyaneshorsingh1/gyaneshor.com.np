@@ -9,8 +9,9 @@ export const SITE = {
   description:
     "Full-stack MERN & Next.js developer and content creator sharing practical software engineering guides, build logs, and sharp youth-voice perspectives from Nepal.",
   location: "Nepal",
-  email: "gyaneshorsingh9@gmail.com",
-  phone: "+977 9811010510",
+  email: "gyaneshor4@gmail.com",
+  phone: "+977-9811010510",
+  whatsapp: "https://wa.me/9779811010510",
   avatar: "/images/avatar.png",
   ogImage: "/images/og-image.jpg",
   contactEndpoint:

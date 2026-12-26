@@ -148,9 +148,18 @@ export default function HomePage() {
             Contact Me
           </h2>
           <p className="mt-1.5 text-sm text-[var(--ink-soft)]">
-            Have a project or idea? Send a message or email{" "}
+            Have a project or idea? Send a message, email{" "}
             <a href={`mailto:${SITE.email}`} className="font-semibold text-[var(--cobalt)] hover:underline">
               {SITE.email}
+            </a>
+            , or reach out on{" "}
+            <a
+              href={SITE.whatsapp}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-[var(--emerald)] hover:underline"
+            >
+              WhatsApp ({SITE.phone})
             </a>
             .
           </p>
