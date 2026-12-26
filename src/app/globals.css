@@ -3,6 +3,10 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  --font-plus-jakarta: "Plus Jakarta Sans";
+  --font-space-grotesk: "Space Grotesk";
+  --font-jetbrains-mono: "JetBrains Mono";
+  --font-devanagari: "Noto Sans Devanagari";
   --bg: #faf9f6;
   --surface: #ffffff;
   --surface-muted: #f2efe9;
