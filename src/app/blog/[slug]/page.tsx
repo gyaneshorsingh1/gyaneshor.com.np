@@ -43,7 +43,7 @@ export async function generateMetadata({
       type: "article",
       title: post.title,
       description: post.excerpt,
-      url: `${SITE.url}/blog/${post.slug}/`,
+      url: `${SITE.url}/blog/${post.slug}`,
       publishedTime: post.date,
       authors: [post.author],
       tags: post.tags,
@@ -88,7 +88,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   const olderPost = currentIndex >= 0 && currentIndex < allPosts.length - 1 ? allPosts[currentIndex + 1] : null;
   const related = getRelatedPosts(post, 3);
   const videoEmbed = getVideoEmbedInfo(post.videoUrl);
-  const canonicalUrl = `${SITE.url}/blog/${post.slug}/`;
+  const canonicalUrl = `${SITE.url}/blog/${post.slug}`;
 
   return (
     <div>
