@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, Rss, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { useState } from "react";
 import { SITE } from "@/lib/site";
 import { ThemeToggle } from "./ThemeToggle";
@@ -63,14 +63,6 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <Link
-            href="/feed.xml"
-            title="RSS Feed"
-            aria-label="RSS Feed"
-            className="hidden h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-soft)] transition hover:border-[var(--border-strong)] hover:text-[var(--vermilion)] sm:inline-flex"
-          >
-            <Rss className="h-4 w-4" />
-          </Link>
           <ThemeToggle />
           <button
             type="button"
@@ -100,14 +92,6 @@ export function SiteHeader() {
                 {link.label}
               </Link>
             ))}
-            <Link
-              href="/feed.xml"
-              onClick={() => setOpen(false)}
-              className="mt-1 inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium text-[var(--ink-soft)] hover:bg-[var(--surface-muted)]"
-            >
-              <Rss className="h-4 w-4 text-[var(--vermilion)]" />
-              RSS Feed
-            </Link>
           </nav>
         </div>
       )}

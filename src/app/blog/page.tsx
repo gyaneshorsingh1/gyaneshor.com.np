@@ -1,7 +1,5 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { Rss } from "lucide-react";
-import Link from "next/link";
 import { BlogArchive } from "@/components/BlogArchive";
 import { getAllPostsMeta, getAllTags } from "@/lib/posts";
 
@@ -17,7 +15,7 @@ export default function BlogPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-      <div className="mb-10 flex flex-col gap-4 border-b border-[var(--border)] pb-8 sm:flex-row sm:items-end sm:justify-between">
+      <div className="mb-10 border-b border-[var(--border)] pb-8">
         <div>
           <p className="font-[family-name:var(--font-mono)] text-xs font-semibold uppercase tracking-[0.16em] text-[var(--cobalt)]">
             Archive · {posts.length} Posts
@@ -30,14 +28,6 @@ export default function BlogPage() {
             language, format, and tag.
           </p>
         </div>
-
-        <Link
-          href="/feed.xml"
-          className="inline-flex h-10 shrink-0 items-center gap-2 self-start rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-4 text-xs font-semibold text-[var(--ink)] transition hover:border-[var(--vermilion)] hover:text-[var(--vermilion)]"
-        >
-          <Rss className="h-3.5 w-3.5" />
-          Subscribe via RSS
-        </Link>
       </div>
 
       <Suspense
