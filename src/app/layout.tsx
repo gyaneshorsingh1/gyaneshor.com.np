@@ -14,6 +14,9 @@ export const metadata: Metadata = {
   description: SITE.description,
   authors: [{ name: SITE.name, url: SITE.url }],
   creator: SITE.name,
+  verification: {
+    google: "eVEir78OsiPkms8hOhsWxy_KM7Hvvu2Trauk9KN6dzo",
+  },
   alternates: {
     types: {
       "application/rss+xml": `${SITE.url}/feed.xml`,
