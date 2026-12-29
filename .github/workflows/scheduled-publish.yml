@@ -1,0 +1,22 @@
+name: Scheduled Daily Publish
+
+on:
+  schedule:
+    # 00:20 UTC = 06:05 AM Nepal Time (Asia/Kathmandu, UTC+05:45)
+    - cron: "20 0 * * *"
+  workflow_dispatch:
+
+jobs:
+  trigger-rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger host deploy hook for today's scheduled posts
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$DEPLOY_HOOK_URL" ]; then
+            echo "VERCEL_DEPLOY_HOOK_URL secret is not configured yet. Add it in GitHub Settings -> Secrets and variables -> Actions to enable automatic daily rebuilds."
+            exit 0
+          fi
+          curl -fsS -X POST "$DEPLOY_HOOK_URL"
+          echo "Triggered daily rebuild successfully."

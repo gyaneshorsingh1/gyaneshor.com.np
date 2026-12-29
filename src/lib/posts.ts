@@ -25,6 +25,19 @@ function normalizeDate(value: unknown): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+function getTodayInNepal(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kathmandu",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
+function isFutureScheduled(dateStr: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(dateStr) && dateStr > getTodayInNepal();
+}
+
 function parseMeta(fileName: string, raw: string): { meta: PostMeta; content: string } {
   const { data, content } = matter(raw);
   const fileSlug = fileName.replace(/\.(md|mdx)$/i, "");
@@ -88,7 +101,7 @@ export function getAllPostsMeta(options?: { includeDrafts?: boolean }): PostMeta
       const raw = fs.readFileSync(fullPath, "utf8");
       return parseMeta(file, raw).meta;
     })
-    .filter((post) => includeDrafts || !post.draft)
+    .filter((post) => includeDrafts || (!post.draft && !isFutureScheduled(post.date)))
     .sort((a, b) => {
       const timeDiff = new Date(b.date).getTime() - new Date(a.date).getTime();
       if (timeDiff !== 0) return timeDiff;
@@ -111,7 +124,7 @@ export async function getPostBySlug(slug: string, options?: { includeDrafts?: bo
     const raw = fs.readFileSync(fullPath, "utf8");
     const parsed = parseMeta(file, raw);
     if (parsed.meta.slug === slug) {
-      if (!includeDrafts && parsed.meta.draft) return null;
+      if (!includeDrafts && (parsed.meta.draft || isFutureScheduled(parsed.meta.date))) return null;
       const html = await renderMarkdown(parsed.content);
       const toc = extractToc(parsed.content);
       return {
